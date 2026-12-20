@@ -1,0 +1,30 @@
+{
+  "name": "Vocabulario Dekiru 1",
+  "short_name": "Dekiru",
+  "description": "Vocabulario japonés de Dekiru Nihongo 1, unidades 1 a 15 y Automotriz.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "portrait"
+}
