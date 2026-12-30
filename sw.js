@@ -1,5 +1,5 @@
 // keeps the app working without internet: the newest copy when online, the saved copy when offline
-const C='dekiru-v17';
+const C='dekiru-v18';
 const FILES=['./','./index.html','./manifest.webmanifest','./app-ni-192.png','./app-ni-512.png','./app-ni-maskable-192.png','./app-ni-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

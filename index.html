@@ -187,11 +187,11 @@ header{flex:none;padding:calc(6px + env(safe-area-inset-top,0px)) 16px 0;border-
 .done .row button{padding:0 18px;border:1px solid var(--ink);border-radius:2px;font-weight:700}
 .done .row button{color:var(--ink);background:var(--paper)}
 .done .row button:first-child{background:var(--ink);color:#fff}
-.opts{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
-.opt{transition:background-color .15s,color .15s;min-height:58px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:16px;line-height:1.2;padding:6px 8px;font-weight:500}
+.opts{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.opt{transition:background-color .15s,color .15s,border-color .15s;min-height:58px;border:1px solid var(--line);font-size:16px;line-height:1.2;padding:6px 8px;font-weight:500}
 .opt[lang=ja]{font-size:21px}
-.opt.ok{background:var(--okbg);color:var(--ok);font-weight:700}
-.opt.bad{background:var(--badbg);color:var(--bad);font-weight:700}
+.opt.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok);font-weight:700}
+.opt.bad{background:var(--badbg);color:var(--bad);border-color:var(--bad);font-weight:700}
 .opt:disabled:not(.ok):not(.bad){color:#c4c4c4}
 #qform{flex:none;margin:10px 0 0}
 #ans{width:100%;min-height:52px;border:1px solid var(--ink);border-radius:2px;background:var(--paper);padding:0 14px;font-size:19px}
@@ -2451,7 +2451,10 @@ function finish(g,skip,typed,chosen){
   else $('#ans').readOnly=true;
   $('#bHint').hidden=true;$('#bSkip').hidden=true;$('#bGo').hidden=false;$('#bGo').textContent='Siguiente';
   if(S.auto&&QP()==='es')say(w);
+  // choosing an option moves on by itself: a moment to see green, a bit longer when you missed it
+  if(QA(w)==='mc'&&chosen){clearTimeout(autoNext);autoNext=setTimeout(()=>{if(checked&&deck[i]===w)next()},ok?500:900)}
 }
+let autoNext=0;
 function check(){
   if(!deck.length||i>=deck.length)return;
   if(checked)return next();
