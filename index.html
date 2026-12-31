@@ -201,6 +201,9 @@ header{flex:none;padding:calc(6px + env(safe-area-inset-top,0px)) 16px 0;border-
 #bHint,#bSkip{border-color:var(--line);font-weight:500}
 #bGo{flex:1.4}
 .qacts button[hidden]{display:none}
+.qtools{flex:none;display:flex;justify-content:space-between;gap:8px;margin-top:6px}
+.qtools button{min-height:36px;font-size:14px;padding:0 16px;border:1px solid var(--line);border-radius:2px;color:var(--mute);font-weight:500}
+.qtools button[hidden]{display:block!important;visibility:hidden}
 .verdict{font-size:20px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:6px}
 .hen{width:40px;height:40px;flex:none;color:var(--ink);overflow:visible}
 .verdict .hen{margin:0;width:76px;height:76px}
@@ -271,13 +274,15 @@ header{flex:none;padding:calc(6px + env(safe-area-inset-top,0px)) 16px 0;border-
 <section id="exam" class="view">
   <div class="meter"><span class="m-pos"></span><span class="m-tot"></span></div>
   <div class="stage" id="qcard" aria-live="polite"></div>
+  <div class="qtools" id="qtools">
+    <button type="button" id="bHint">Ayuda</button>
+    <button type="button" id="bSkip">No sé</button>
+  </div>
   <div class="opts" id="opts"></div>
   <form id="qform" autocomplete="off" hidden>
     <input id="ans" type="text" placeholder="Escribí la palabra en romaji" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Tu respuesta en romaji">
   </form>
   <div class="qacts" id="qacts">
-    <button type="button" id="bHint">Ayuda</button>
-    <button type="button" id="bSkip">No sé</button>
     <button type="button" id="bGo">Comprobar</button>
   </div>
 </section>
@@ -2410,15 +2415,16 @@ const focusAns=()=>{if(view()==='exam'&&QA(deck[i])==='type')try{$('#ans').focus
 function exam(){
   meter();checked=false;hintN=0;
   const q=$('#qcard'),O=$('#opts'),Fm=$('#qform'),A=$('#qacts');
-  const done=h=>{q.innerHTML=h;anim(q);O.innerHTML='';O.hidden=true;Fm.hidden=true;A.hidden=true};
+  const done=h=>{q.innerHTML=h;anim(q);O.innerHTML='';O.hidden=true;Fm.hidden=true;A.hidden=true;$('#qtools').hidden=true};
   if(S.sec==='hoy'&&(!deck.length||i>=deck.length))return done(hoyDone());
   if(!deck.length)return done(S.sec==='num'?`<div class="done"><h2>Elegí qué practicar</h2><p>Tocá la barra de arriba y marcá al menos un tema.</p></div>`:`<div class="done"><h2>No hay nada para preguntar</h2><p>Elegí otras unidades.</p></div>`);
   if(i>=deck.length){
     const k=Object.values(res).filter(v=>v===1).length,x=Object.values(res).filter(v=>v===0).length;
     return done(`<div class="done"><h2>Ronda terminada</h2><p>${k} de ${deck.length} bien, +${sessXp} XP</p><div class="row"><button data-act="next">Otra ronda</button>${x?`<button data-act="miss">Repetir las ${x} que fallé</button>`:''}</div></div>`);
   }
-  A.hidden=false;
   const w=deck[i],mk=main(w);
+  // with four options there is no Comprobar or Siguiente: the row below them goes away
+  A.hidden=QA(w)==='mc';$('#qtools').hidden=false;shownAt=Date.now();
   const p=QP()==='es'?`<div class="esq">${esc(w.es)}</div>`:QP()==='kana'?big(w)+repBtn:`<button class="play" data-say="1" aria-label="Escuchar otra vez">${SPK}</button>`;
   q.innerHTML=tagOf(w)+p+'<div class="hintline foot" id="hl"></div>';anim(q);
   O.classList.toggle('long',w.k==='f');
@@ -2449,12 +2455,12 @@ function finish(g,skip,typed,chosen){
   $('#qcard').innerHTML=tagOf(w)+`<div class="verdict ${cls}">${hen(skip||g===0?'sad':g===2&&!hintN?'happy':'mid')}<span class="sr">${verdict}</span></div>${big(w,.8)}<div class="ro">${esc(w.ro)}</div><div class="es">${esc(w.es)}</div>${typed&&g!==2?`<div class="yours">Escribiste ${esc(typed)}</div>`:''}${repBtn}<div class="foot"></div>`;anim($('#qcard'));
   if(QA(w)==='mc'){const right=optText(w);document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.textContent===right)b.classList.add('ok');else if(chosen===b)b.classList.add('bad')})}
   else $('#ans').readOnly=true;
-  $('#bHint').hidden=true;$('#bSkip').hidden=true;$('#bGo').hidden=false;$('#bGo').textContent='Siguiente';
+  $('#bHint').hidden=true;$('#bSkip').hidden=true;$('#bGo').hidden=QA(w)==='mc';$('#bGo').textContent='Siguiente';
   if(S.auto&&QP()==='es')say(w);
-  // choosing an option moves on by itself: a moment to see green, a bit longer when you missed it
-  if(QA(w)==='mc'&&chosen){clearTimeout(autoNext);autoNext=setTimeout(()=>{if(checked&&deck[i]===w)next()},ok?500:900)}
+  // with four options it moves on by itself: a moment to see green, a bit longer when you missed it or said you don't know
+  if(QA(w)==='mc'){clearTimeout(autoNext);autoNext=setTimeout(()=>{if(checked&&deck[i]===w)next()},ok?500:skip?1300:900)}
 }
-let autoNext=0;
+let autoNext=0,shownAt=0;
 function check(){
   if(!deck.length||i>=deck.length)return;
   if(checked)return next();
@@ -2947,7 +2953,7 @@ $('#card').addEventListener('touchend',e=>{if(tx===null)return;const dx=e.change
 $('#qform').addEventListener('submit',e=>{e.preventDefault();check()});
 $('#bGo').onclick=check;$('#bHint').onclick=showHint;
 $('#bSkip').onclick=()=>{if(!checked&&deck.length&&i<deck.length)finish(0,true,'')};
-$('#opts').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b||checked)return;const x=opts[+b.dataset.o];finish(optText(x)===optText(deck[i])?2:0,false,'',b)});
+$('#opts').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b||checked||Date.now()-shownAt<300)return;const x=opts[+b.dataset.o];finish(optText(x)===optText(deck[i])?2:0,false,'',b)});
 $('#qcard').addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');
   if(a){const t=a.dataset.act;
